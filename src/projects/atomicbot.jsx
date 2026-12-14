@@ -2,7 +2,7 @@ import React from 'react';
 import styled from 'styled-components';
 import { Layout } from '../Components/Layout';
 import ChessVsAI from '../Components/ChessVsAI';
-import Chessboard from 'chessboardjsx'
+import { Chessboard } from 'react-chessboard';
 
 const Styles = styled.div`
     a {
@@ -10,12 +10,14 @@ const Styles = styled.div`
     }
     scroll-behavior: smooth;
 
-    
-`
+    .board-container {
+        max-width: 560px;
+    }
+`;
 
 export default class AtomicBot extends React.Component {
     constructor(props) {
-        super()
+        super(props);
     }
 
     render() {
@@ -26,14 +28,18 @@ export default class AtomicBot extends React.Component {
                         <h1>AtomicBot!</h1>
                         <p>A bot that will play atomic chess with you</p>
                     </div>
-                    <ChessVsAI>
-                        {({ position, onDrop }) => (
-                            <Chessboard
-                            position={position}
-                            onDrop={onDrop}
-                            />
-                        )}
-                    </ChessVsAI>
+                    <div className="board-container">
+                        <ChessVsAI>
+                            {({ position, onDrop }) => (
+                                <Chessboard
+                                    options={{
+                                        position,
+                                        onPieceDrop: onDrop,
+                                    }}
+                                />
+                            )}
+                        </ChessVsAI>
+                    </div>
                     <h2>About the Project</h2>
                     <p>
                         info!
@@ -45,6 +51,6 @@ export default class AtomicBot extends React.Component {
                     </p>
                 </Styles>
             </Layout>
-        )
+        );
     }
-};
+}
