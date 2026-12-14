@@ -11,6 +11,10 @@ const NavStyle = styled.div`
     height: 20%;
     width: 100%;
     z-index: 1;
+
+    &.fade:not(.show) {
+        pointer-events: none;
+    }
 `;
 
 export default class HomeNavMobile extends React.Component {
@@ -26,10 +30,11 @@ export default class HomeNavMobile extends React.Component {
     getSections(index) {
         const sections = this.props.sections;
         const numSections = sections.length;
+        const safeIndex = Math.max(0, index);
         let curr = 0;
         for (let i = 0; i < numSections; i++) {
             curr += sections[i][1].length;
-            if (curr > index) {
+            if (curr > safeIndex) {
                 return i;
             }
         }
@@ -45,18 +50,19 @@ export default class HomeNavMobile extends React.Component {
         if (vh <= 0) {
             return;
         }
-        const sectIndex = Math.floor(container.scrollTop / vh);
+        const sectIndex = Math.floor((container.scrollTop + vh * 0.5) / vh);
         const newSect = this.getSections(sectIndex);
-        if (newSect !== this.state.currSect) {
-            this.setState({ currSect: newSect });
+        const nextShow = newSect !== 0;
+        if (newSect !== this.state.currSect || nextShow !== this.state.show) {
+            this.setState({ currSect: newSect, show: nextShow });
         }
-        this.setState({ show: newSect !== 0 });
     }
 
     componentDidMount() {
         const container = document.getElementById('sectContainer');
         if (container) {
             container.addEventListener('scroll', this.handleScroll);
+            this.handleScroll();
         }
     }
 

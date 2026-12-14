@@ -1,7 +1,6 @@
 import React from 'react';
 import styled from 'styled-components';
 import Fade from 'react-bootstrap/Fade';
-import Collapse from 'react-bootstrap/Collapse';
 
 const NavStyle = styled.div`
     .Current {
@@ -21,10 +20,25 @@ const NavStyle = styled.div`
         height: 85%;
         padding-left: 20px;
         border-left: thin solid #AAAAAA;
+
+        > a {
+            flex-shrink: 0;
+        }
+    }
+
+    .SubSections {
+        display: flex;
+        flex-direction: column;
+        flex-shrink: 0;
+        padding-left: 4px;
     }
 
     a {
         color: PowderBlue;
+    }
+
+    &.fade:not(.show) {
+        pointer-events: none;
     }
 
     display: flex;
@@ -49,16 +63,17 @@ export default class HomeNav extends React.Component {
     getSections(index) {
         const sections = this.props.sections;
         const numSections = sections.length;
+        const safeIndex = Math.max(0, index);
         let curr = 0;
         for (let i = 0; i < numSections; i++) {
             curr += sections[i][1].length;
-            if (curr > index) {
+            if (curr > safeIndex) {
                 curr -= sections[i][1].length;
-                curr = index - curr;
-                return [i, curr];
+                return [i, safeIndex - curr];
             }
         }
-        return [0, 0];
+        const lastMajor = numSections - 1;
+        return [lastMajor, sections[lastMajor][1].length - 1];
     }
 
     handleScroll() {
@@ -70,18 +85,23 @@ export default class HomeNav extends React.Component {
         if (vh <= 0) {
             return;
         }
-        const sectIndex = Math.floor(container.scrollTop / vh);
+        const sectIndex = Math.floor((container.scrollTop + vh * 0.5) / vh);
         const newSect = this.getSections(sectIndex);
-        if (!(newSect[0] === this.state.currSect[0] && newSect[1] === this.state.currSect[1])) {
-            this.setState({ currSect: newSect });
+        const nextShow = newSect[0] !== 0;
+        if (
+            newSect[0] !== this.state.currSect[0] ||
+            newSect[1] !== this.state.currSect[1] ||
+            nextShow !== this.state.show
+        ) {
+            this.setState({ currSect: newSect, show: nextShow });
         }
-        this.setState({ show: newSect[0] !== 0 });
     }
 
     componentDidMount() {
         const container = document.getElementById('sectContainer');
         if (container) {
             container.addEventListener('scroll', this.handleScroll);
+            this.handleScroll();
         }
     }
 
@@ -114,34 +134,28 @@ export default class HomeNav extends React.Component {
                     </a>
                 );
             }
-            if (minorSects[0] !== null) {
+            if (minorSects[0] !== null && isCurrentMajor) {
                 const length = minorSects.length;
                 for (let i = 0; i < length; i++) {
                     const subSection = minorSects[i];
-                    if (isCurrentMajor && i === this.state.currSect[1]) {
+                    if (i === this.state.currSect[1]) {
                         subSections.push(
-                            <React.Fragment key={subSection}>
-                                <a href={'#'.concat(subSection)} style={{ color: '#84a8ac' }}>
-                                    {' '}- {subSection}
-                                </a>
-                                <br />
-                            </React.Fragment>
+                            <a key={subSection} href={'#'.concat(subSection)} style={{ color: '#84a8ac' }}>
+                                {' '}- {subSection}
+                            </a>
                         );
                     } else {
                         subSections.push(
-                            <React.Fragment key={subSection}>
-                                <a href={'#'.concat(subSection)}>
-                                    {' '}- {subSection}
-                                </a>
-                                <br />
-                            </React.Fragment>
+                            <a key={subSection} href={'#'.concat(subSection)}>
+                                {' '}- {subSection}
+                            </a>
                         );
                     }
                 }
                 majorSections.push(
-                    <Collapse key={`${majorSect}-collapse`} in={isCurrentMajor}>
-                        <div>{subSections}</div>
-                    </Collapse>
+                    <div key={`${majorSect}-sub`} className="SubSections">
+                        {subSections}
+                    </div>
                 );
             }
         }

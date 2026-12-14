@@ -71,26 +71,66 @@ describe('Personal Website App', () => {
     });
   });
 
-  it('handles scrolling in HomeNav (desktop) and HomeNavMobile without errors', () => {
+  it('handles scrolling in HomeNav (desktop) and HomeNavMobile without overlapping sub-lists', () => {
     const { container, unmount } = render(<App />);
     const sectContainer = container.querySelector('#sectContainer');
     expect(sectContainer).toBeTruthy();
 
-    // Scroll to About Me section (triggers Fade in and Collapse transitions)
-    Object.defineProperty(sectContainer, 'scrollTop', { writable: true, value: 900 });
-    fireEvent.scroll(sectContainer);
+    const scrollToY = (y) => {
+      Object.defineProperty(sectContainer, 'scrollTop', { writable: true, configurable: true, value: y });
+      fireEvent.scroll(sectContainer);
+    };
 
-    // Scroll to Projects section (triggers Collapse in={true})
-    Object.defineProperty(sectContainer, 'scrollTop', { writable: true, value: 1700 });
-    fireEvent.scroll(sectContainer);
+    // Initial (Home): no sub-lists visible
+    expect(screen.queryByText(/- My Very Own Website/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/- Berkeley, CA/i)).not.toBeInTheDocument();
+
+    // Scroll to About Me (vh = 800 -> index 1)
+    scrollToY(800);
+    expect(container.querySelector('.Current')).toHaveTextContent('About Me');
+    expect(screen.queryByText(/- My Very Own Website/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/- Berkeley, CA/i)).not.toBeInTheDocument();
+
+    // Scroll to Projects (index 2..5)
+    scrollToY(1600);
+    expect(container.querySelector('.Current')).toHaveTextContent('Projects');
+    expect(screen.getByText(/- Prosthetic Simulator/i)).toBeInTheDocument();
+    expect(screen.getByText(/- My Very Own Website/i)).toBeInTheDocument();
+    expect(screen.queryByText(/- Berkeley, CA/i)).not.toBeInTheDocument();
+
+    // Scroll to Photography (index 6..7)
+    scrollToY(4800);
+    expect(container.querySelector('.Current')).toHaveTextContent('Photography');
+    expect(screen.queryByText(/- My Very Own Website/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/- Berkeley, CA/i)).toBeInTheDocument();
+    expect(screen.getByText(/- Los Angeles, CA/i)).toBeInTheDocument();
+
+    // Scroll to Contact Me (index 8, including slight subpixel/boundary offset and overscroll)
+    scrollToY(6399);
+    expect(container.querySelector('.Current')).toHaveTextContent('Contact Me');
+    expect(screen.queryByText(/- Prosthetic Simulator/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/- My Very Own Website/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/- Berkeley, CA/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/- Los Angeles, CA/i)).not.toBeInTheDocument();
+
+    scrollToY(6400);
+    expect(container.querySelector('.Current')).toHaveTextContent('Contact Me');
+    expect(screen.queryByText(/- My Very Own Website/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/- Berkeley, CA/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/- Los Angeles, CA/i)).not.toBeInTheDocument();
+
+    scrollToY(7200);
+    expect(container.querySelector('.Current')).toHaveTextContent('Contact Me');
+    expect(screen.queryByText(/- Berkeley, CA/i)).not.toBeInTheDocument();
     unmount();
 
     // Test mobile layout + HomeNavMobile scroll
     Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: 500 });
     const mobileRender = render(<App />);
     const mobileContainer = mobileRender.container.querySelector('#sectContainer');
-    Object.defineProperty(mobileContainer, 'scrollTop', { writable: true, value: 900 });
+    Object.defineProperty(mobileContainer, 'scrollTop', { writable: true, configurable: true, value: 6400 });
     fireEvent.scroll(mobileContainer);
+    expect(screen.getByRole('heading', { name: 'Contact Me', level: 2 })).toBeInTheDocument();
   });
 
   it('renders the Prosthetic Simulator page on "/prosthetic-simulator"', () => {
